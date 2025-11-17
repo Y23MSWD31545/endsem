@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # 1. Travel Backend Service (Node.js/Express)
+  backend:
+    # Use the 'build' context to fetch and build the code directly from the GitHub repository
+    # Docker will look for a Dockerfile in the root of the specified repository.
+    build:
+      context: https://github.com/suneethabulla/travel-backend.git#main
+    
+    # You can also use a specific branch or tag, e.g., #develop or #v1.0
+    
+    # Map the internal container port (e.g., 8080) to the host machine's port (e.g., 8080)
+    ports:
+      - "8080:8080" # Host:Container - Assuming your Node.js app runs on 8080
+      
+    # Define environment variables needed by the Node.js application
+    environment:
+      # This MONGO_URI connects to the 'mongodb' service defined below on the internal Docker network.
+      # Replace 8080 if your app uses a different port.
+      NODE_ENV: production
+      PORT: 8080 
+      # **IMPORTANT:** Check your Node.js application for the correct environment variable name (e.g., DB_URI, MONGODB_URL).
+      MONGO_URI: mongodb://mongo_user:strong_password@mongodb:27017/travel_db?authSource=admin
+
+    # The backend should wait for the MongoDB service to start up
+    depends_on:
+      - mongodb
+      
+    # Use 'restart: always' to ensure the service restarts if it fails or the host reboots
+    restart: always
+
+  # 2. MongoDB Database Service
+  mongodb:
+    image: mongo:6.0 # Using a stable, specific version of the official MongoDB image
+    ports:
+      - "27017:27017" # Expose the standard MongoDB port (optional, only needed for external tools)
+      
+    # Store persistent data in a named volume to ensure data survives container restarts
+    volumes:
+      - mongo_data:/data/db
+      
+    # Set up basic security with a root user (recommended)
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: mongo_user
+      MONGO_INITDB_ROOT_PASSWORD: strong_password
+      MONGO_INITDB_DATABASE: travel_db
+    
+    restart: always
+
+# Define the named volume for persistent storage
+volumes:
+  mongo_data:
